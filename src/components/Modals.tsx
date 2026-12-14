@@ -901,7 +901,6 @@ export function SettingsModal({
   );
   const [newCatName, setNewCatName] = useState<string>('Groceries');
   const [newCatLimit, setNewCatLimit] = useState('');
-  const [apiKey, setApiKey] = useState(settings.apiKey || '');
   const [currency, setCurrency] = useState<CurrencySymbol>(settings.currency || '€');
   const [theme, setTheme] = useState<ThemeId>(settings.theme || 'obsidian');
   const [importing, setImporting] = useState(false);
@@ -1098,22 +1097,6 @@ export function SettingsModal({
           </div>
         </div>
 
-        <div>
-          <label className="mb-1 block text-xs font-medium text-[var(--text-muted)]">
-            Custom Gemini API Key (optional)
-          </label>
-          <input
-            type="password"
-            value={apiKey}
-            onChange={(e) => setApiKey(e.target.value)}
-            placeholder="Leave blank to use server key"
-            className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg2)] px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500"
-          />
-          <p className="mt-1 text-[11px] text-[var(--text-dim)]">
-            Uses your hosted GEMINI_API_KEY env var by default.
-          </p>
-        </div>
-
         <button
           type="button"
           onClick={() =>
@@ -1122,7 +1105,7 @@ export function SettingsModal({
               budget: parseFloat(budget) || 0,
               monthlyIncome: parseFloat(monthlyIncome) || 0,
               categoryBudgets,
-              apiKey: apiKey.trim(),
+              apiKey: '',
               currency,
               theme,
             })
