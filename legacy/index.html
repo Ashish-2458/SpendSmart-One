@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpendSmart – Expense Tracker</title>
+  <link rel="stylesheet" href="src/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <!-- Lucide icons -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+</head>
+<body>
+
+<!-- ======================== SPLASH SCREEN ======================== -->
+<div id="splash">
+  <div class="splash-inner">
+    <div class="splash-logo">💶</div>
+    <h1>SpendSmart</h1>
+    <p>Your AI-powered expense companion</p>
+    <div class="splash-spinner"></div>
+  </div>
+</div>
+
+<!-- ======================== APP SHELL ======================== -->
+<div id="app" class="hidden">
+
+  <!-- TOP NAV -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="app-logo">💶</span>
+      <span class="app-name">SpendSmart</span>
+    </div>
+    <div class="topbar-right">
+      <button class="icon-btn" id="btn-settings" title="Settings">
+        <i data-lucide="settings"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="main-content">
+
+    <!-- ===== DASHBOARD PAGE ===== -->
+    <section id="page-dashboard" class="page active">
+      <div class="page-header">
+        <h2>Dashboard</h2>
+        <span class="subtitle" id="dash-month-label"></span>
+      </div>
+
+      <!-- Summary Cards -->
+      <div class="cards-grid">
+        <div class="card card-primary">
+          <div class="card-icon">💰</div>
+          <div class="card-info">
+            <span class="card-label">This Month</span>
+            <span class="card-value" id="dash-month-total">€0.00</span>
+          </div>
+        </div>
+        <div class="card card-green">
+          <div class="card-icon">🛒</div>
+          <div class="card-info">
+            <span class="card-label">Grocery Bills</span>
+            <span class="card-value" id="dash-bill-count">0</span>
+          </div>
+        </div>
+        <div class="card card-orange">
+          <div class="card-icon">📦</div>
+          <div class="card-info">
+            <span class="card-label">Unique Items</span>
+            <span class="card-value" id="dash-item-count">0</span>
+          </div>
+        </div>
+        <div class="card card-purple">
+          <div class="card-icon">📈</div>
+          <div class="card-info">
+            <span class="card-label">Avg / Bill</span>
+            <span class="card-value" id="dash-avg-bill">€0.00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="chart-row">
+        <div class="chart-card">
+          <h3>Spending This Week</h3>
+          <canvas id="chart-weekly"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>Category Breakdown</h3>
+          <canvas id="chart-category"></canvas>
+        </div>
+      </div>
+
+      <!-- Top Items -->
+      <div class="section-card">
+        <h3>🔥 Most Bought Items</h3>
+        <div id="top-items-list" class="items-pill-list"></div>
+      </div>
+
+      <!-- Recent Bills -->
+      <div class="section-card">
+        <h3>🧾 Recent Bills</h3>
+        <div id="recent-bills-list"></div>
+      </div>
+    </section>
+
+    <!-- ===== SCAN BILL PAGE ===== -->
+    <section id="page-scan" class="page">
+      <div class="page-header">
+        <h2>Scan a Bill</h2>
+        <span class="subtitle">Upload your grocery receipt</span>
+      </div>
+
+      <div class="scan-area" id="scan-drop-zone">
+        <div class="scan-icon">📸</div>
+        <p class="scan-title">Drop your receipt here</p>
+        <p class="scan-sub">or click to choose a file (image or PDF)</p>
+        <input type="file" id="file-input" accept="image/*,application/pdf" class="hidden" />
+        <button class="btn btn-primary" id="btn-choose-file">Choose File</button>
+      </div>
+
+      <!-- Preview -->
+      <div id="bill-preview-box" class="hidden">
+        <div class="preview-header">
+          <h3>Receipt Preview</h3>
+          <button class="btn btn-ghost btn-sm" id="btn-clear-scan">✕ Clear</button>
+        </div>
+        <img id="bill-preview-img" src="" alt="Receipt preview" />
+        <div class="scan-meta-row">
+          <div class="form-group">
+            <label>Store Name</label>
+            <input type="text" id="scan-store" placeholder="e.g. REWE, Aldi, Lidl..." />
+          </div>
+          <div class="form-group">
+            <label>Date</label>
+            <input type="date" id="scan-date" />
+          </div>
+        </div>
+        <button class="btn btn-primary btn-full" id="btn-scan-ai">
+          <span>✨ Extract Items with AI</span>
+        </button>
+      </div>
+
+      <!-- AI Result -->
+      <div id="scan-result-box" class="hidden">
+        <div class="result-header">
+          <h3>Extracted Items</h3>
+          <div style="display:flex;gap:6px;align-items:center">
+            <span class="badge badge-ai">AI · Translated</span>
+          </div>
+        </div>
+        <div id="extracted-items-list" class="extracted-list"></div>
+
+        <!-- Add manual item -->
+        <div class="manual-add-row">
+          <input type="text" id="manual-item-name" placeholder="Item name" />
+          <input type="number" id="manual-item-price" placeholder="€0.00" step="0.01" min="0" />
+          <select id="manual-item-cat">
+            <option value="Vegetables">🥦 Vegetables</option>
+            <option value="Fruits">🍎 Fruits</option>
+            <option value="Dairy">🥛 Dairy</option>
+            <option value="Meat">🥩 Meat</option>
+            <option value="Bakery">🍞 Bakery</option>
+            <option value="Beverages">🥤 Beverages</option>
+            <option value="Snacks">🍫 Snacks</option>
+            <option value="Frozen">🧊 Frozen</option>
+            <option value="Household">🧹 Household</option>
+            <option value="Other">📦 Other</option>
+          </select>
+          <button class="btn btn-outline btn-sm" id="btn-add-manual-item">+ Add</button>
+        </div>
+
+        <div class="bill-total-row">
+          <span>Total</span>
+          <span id="scan-total-display">€0.00</span>
+        </div>
+
+        <button class="btn btn-success btn-full" id="btn-save-bill">💾 Save Bill</button>
+        <button class="btn btn-outline btn-full mt-sm hidden" id="btn-translate-bill">
+          🇬🇧 View Full English Translation
+        </button>
+      </div>
+    </section>
+
+    <!-- ===== BILLS PAGE ===== -->
+    <section id="page-bills" class="page">
+      <div class="page-header">
+        <h2>My Bills</h2>
+        <span class="subtitle" id="bills-count-label">0 bills stored</span>
+      </div>
+
+      <!-- Filters -->
+      <div class="filter-bar">
+        <input type="text" id="bills-search" placeholder="🔍 Search store or item..." />
+        <select id="bills-filter-month">
+          <option value="">All Months</option>
+        </select>
+      </div>
+
+      <div id="bills-list-container"></div>
+    </section>
+
+    <!-- ===== ITEMS PAGE ===== -->
+    <section id="page-items" class="page">
+      <div class="page-header">
+        <h2>Item Tracker</h2>
+        <span class="subtitle">Track prices across time</span>
+      </div>
+
+      <div class="filter-bar">
+        <input type="text" id="items-search" placeholder="🔍 Search items..." />
+        <select id="items-filter-cat">
+          <option value="">All Categories</option>
+          <option value="Vegetables">🥦 Vegetables</option>
+          <option value="Fruits">🍎 Fruits</option>
+          <option value="Dairy">🥛 Dairy</option>
+          <option value="Meat">🥩 Meat</option>
+          <option value="Bakery">🍞 Bakery</option>
+          <option value="Beverages">🥤 Beverages</option>
+          <option value="Snacks">🍫 Snacks</option>
+          <option value="Frozen">🧊 Frozen</option>
+          <option value="Household">🧹 Household</option>
+          <option value="Other">📦 Other</option>
+        </select>
+      </div>
+
+      <div id="items-grid" class="items-grid"></div>
+    </section>
+
+    <!-- ===== ADD EXPENSE PAGE ===== -->
+    <section id="page-add" class="page">
+      <div class="page-header">
+        <h2>Add Expense</h2>
+        <span class="subtitle">Log a quick expense</span>
+      </div>
+
+      <div class="form-card">
+        <div class="form-group">
+          <label>Description *</label>
+          <input type="text" id="add-desc" placeholder="e.g. Coffee at Starbucks" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Amount (€) *</label>
+            <input type="number" id="add-amount" placeholder="0.00" step="0.01" min="0" />
+          </div>
+          <div class="form-group">
+            <label>Category</label>
+            <select id="add-category">
+              <option value="Groceries">🛒 Groceries</option>
+              <option value="Vegetables">🥦 Vegetables</option>
+              <option value="Fruits">🍎 Fruits</option>
+              <option value="Dairy">🥛 Dairy</option>
+              <option value="Meat">🥩 Meat</option>
+              <option value="Bakery">🍞 Bakery</option>
+              <option value="Transport">🚌 Transport</option>
+              <option value="Dining">🍽️ Dining</option>
+              <option value="Health">💊 Health</option>
+              <option value="Education">📚 Education</option>
+              <option value="Entertainment">🎮 Entertainment</option>
+              <option value="Clothing">👕 Clothing</option>
+              <option value="Household">🧹 Household</option>
+              <option value="Other">📦 Other</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Date *</label>
+            <input type="date" id="add-date" />
+          </div>
+          <div class="form-group">
+            <label>Store / Place</label>
+            <input type="text" id="add-store" placeholder="e.g. REWE" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Notes</label>
+          <textarea id="add-notes" rows="2" placeholder="Optional notes..."></textarea>
+        </div>
+        <button class="btn btn-success btn-full" id="btn-add-expense">+ Add Expense</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-page="dashboard">
+      <i data-lucide="layout-dashboard"></i>
+      <span>Home</span>
+    </button>
+    <button class="nav-btn" data-page="scan">
+      <i data-lucide="scan-line"></i>
+      <span>Scan</span>
+    </button>
+    <button class="nav-btn" data-page="add">
+      <i data-lucide="plus-circle"></i>
+      <span>Add</span>
+    </button>
+    <button class="nav-btn" data-page="bills">
+      <i data-lucide="receipt"></i>
+      <span>Bills</span>
+    </button>
+    <button class="nav-btn" data-page="items">
+      <i data-lucide="package-search"></i>
+      <span>Items</span>
+    </button>
+  </nav>
+</div>
+
+<!-- ======================== BILL DETAIL MODAL ======================== -->
+<div id="modal-bill" class="modal hidden">
+  <div class="modal-backdrop" id="modal-bill-backdrop"></div>
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <h3 id="modal-bill-title">Bill Detail</h3>
+      <button class="icon-btn" id="modal-bill-close"><i data-lucide="x"></i></button>
+    </div>
+    <div class="modal-body" id="modal-bill-body"></div>
+  </div>
+</div>
+
+<!-- ======================== ITEM DETAIL MODAL ======================== -->
+<div id="modal-item" class="modal hidden">
+  <div class="modal-backdrop" id="modal-item-backdrop"></div>
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <h3 id="modal-item-title">Item History</h3>
+      <button class="icon-btn" id="modal-item-close"><i data-lucide="x"></i></button>
+    </div>
+    <div class="modal-body" id="modal-item-body"></div>
+  </div>
+</div>
+
+<!-- ======================== SETTINGS MODAL ======================== -->
+<div id="modal-settings" class="modal hidden">
+  <div class="modal-backdrop" id="modal-settings-backdrop"></div>
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <h3>Settings</h3>
+      <button class="icon-btn" id="modal-settings-close"><i data-lucide="x"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Your Name</label>
+        <input type="text" id="settings-name" placeholder="e.g. Ashish" />
+      </div>
+      <div class="form-group">
+        <label>Monthly Budget (€)</label>
+        <input type="number" id="settings-budget" placeholder="e.g. 300" step="1" min="0" />
+      </div>
+      <div class="form-group">
+        <label>Gemini API Key</label>
+        <input type="password" id="settings-api-key" placeholder="AIza..." />
+      </div>
+      <div class="form-group">
+        <label>Currency</label>
+        <select id="settings-currency">
+          <option value="€">€ Euro</option>
+          <option value="₹">₹ INR</option>
+          <option value="$">$ USD</option>
+          <option value="£">£ GBP</option>
+        </select>
+      </div>
+      <button class="btn btn-primary btn-full" id="btn-save-settings">Save Settings</button>
+      <button class="btn btn-danger btn-full mt-sm" id="btn-clear-data">🗑️ Clear All Data</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======================== TRANSLATION MODAL ======================== -->
+<div id="modal-translation" class="modal hidden">
+  <div class="modal-backdrop" id="modal-translation-backdrop"></div>
+  <div class="modal-sheet modal-sheet-tall">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:1.2rem">🇬🇧</span>
+        <h3>Full English Translation</h3>
+      </div>
+      <button class="icon-btn" id="modal-translation-close"><i data-lucide="x"></i></button>
+    </div>
+    <div class="modal-body" id="modal-translation-body"></div>
+  </div>
+</div>
+
+<!-- ======================== TOAST ======================== -->
+<div id="toast" class="toast hidden"></div>
+
+<!-- ======================== LOADING OVERLAY ======================== -->
+<div id="loading-overlay" class="loading-overlay hidden">
+  <div class="loading-box">
+    <div class="loading-spinner"></div>
+    <p id="loading-text">Processing with AI...</p>
+    <button class="btn btn-ghost btn-sm" id="btn-cancel-loading" style="margin-top:0.5rem;color:var(--text-muted);font-size:0.78rem">✕ Cancel</button>
+  </div>
+</div>
+
+<script src="src/app.js"></script>
+</body>
+</html>
