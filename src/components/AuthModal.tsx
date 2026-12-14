@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { X, Cloud, CloudOff, LogOut, RefreshCw, UploadCloud, Mail } from 'lucide-react';
+import { X, Cloud, CloudOff, LogOut, RefreshCw, UploadCloud, Mail, Eye, EyeOff } from 'lucide-react';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 
 interface AuthModalProps {
@@ -27,6 +27,7 @@ export function AuthModal({
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -35,7 +36,7 @@ export function AuthModal({
     const supabase = getSupabaseClient();
     if (!supabase) return;
 
-    const cleanEmail = email.trim();
+    const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || !password) {
       setErrorMsg('Enter both email and password.');
       return;
@@ -75,7 +76,7 @@ export function AuthModal({
   async function handleMagicLink() {
     const supabase = getSupabaseClient();
     if (!supabase) return;
-    const cleanEmail = email.trim();
+    const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail) {
       setErrorMsg('Enter your email address first.');
       return;
@@ -250,6 +251,8 @@ export function AuthModal({
                   <input
                     type="email"
                     required
+                    autoCapitalize="none"
+                    autoCorrect="off"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
@@ -260,15 +263,25 @@ export function AuthModal({
                   <label className="mb-1 block text-xs font-medium text-[var(--text-muted)]">
                     Password
                   </label>
-                  <input
-                    type="password"
-                    required
-                    minLength={6}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Minimum 6 characters"
-                    className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg2)] px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500"
-                  />
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      minLength={6}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Minimum 6 characters"
+                      className="w-full rounded-xl border border-[var(--border)] bg-[var(--bg2)] py-2.5 pr-10 pl-3.5 text-sm outline-none focus:border-indigo-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-lg p-1 text-[var(--text-muted)] hover:text-[var(--text)]"
+                      title={showPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
                 </div>
 
                 {errorMsg && (
